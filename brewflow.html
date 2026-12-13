@@ -1,0 +1,1129 @@
+<!doctype html>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>BrewFlow coffee shop</title>
+<meta name="claude:search" content="Coffee shop ordering app with a full menu: espresso drinks, cold drinks, teas and bakery. Pick size, hot or iced, milk, syrup, add-ons and quantity, leave a note, apply a discount, place an order, track it from Placed to Picked up, reorder or cancel. Staff view moves orders along and shows kitchen tickets, the seller dashboard and notification channels. Mirrors a C++ design-pattern project (Decorator, Factory, Strategy, Observer, Singleton).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  /* Centred single-column app. Phone: full width. Desktop: menu and bag side by side.
+     Palette: deep green brand on a warm cream ground, gold for points and prices. */
+  :root {
+    --bg: #f7f3ec;
+    --surface: #ffffff;
+    --surface-2: #efe9de;
+    --ink: #1b2219;
+    --muted: #66705f;
+    --line: #e2dccf;
+    --brand: #1d5c3a;
+    --brand-ink: #ffffff;
+    --brand-soft: #dcebe0;
+    --gold: #c8912c;
+    --ok: #2e7d4f;
+    --warn: #b4542a;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(27, 34, 25, .06), 0 6px 18px rgba(27, 34, 25, .06);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101511;
+      --surface: #172019;
+      --surface-2: #1d2820;
+      --ink: #eaf0e6;
+      --muted: #9aa894;
+      --line: #2a3629;
+      --brand: #5fb983;
+      --brand-ink: #0c140e;
+      --brand-soft: #22382a;
+      --gold: #e6b65a;
+      --ok: #6fcf97;
+      --warn: #e0875a;
+      --shadow: none;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101511;
+    --surface: #172019;
+    --surface-2: #1d2820;
+    --ink: #eaf0e6;
+    --muted: #9aa894;
+    --line: #2a3629;
+    --brand: #5fb983;
+    --brand-ink: #0c140e;
+    --brand-soft: #22382a;
+    --gold: #e6b65a;
+    --ok: #6fcf97;
+    --warn: #e0875a;
+    --shadow: none;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 40px;
+  }
+  h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 700; margin: 0; line-height: 1.15; text-wrap: balance; }
+  p { margin: 0; }
+  .muted { color: var(--muted); }
+  .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .45; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  input[type="text"], select, textarea {
+    width: 100%; min-width: 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+
+  /* hero */
+  .hero {
+    background: var(--brand);
+    color: var(--brand-ink);
+    margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0;
+    padding: calc(env(safe-area-inset-top, 0px) + 28px) max(20px, env(safe-area-inset-right, 0px)) 72px max(20px, env(safe-area-inset-left, 0px));
+  }
+  .hero-inner { max-width: 960px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: end; }
+  .hero h1 { font-size: 34px; }
+  .hero .eyebrow { color: color-mix(in srgb, var(--brand-ink) 75%, transparent); }
+  .hero p { opacity: .9; max-width: 40ch; }
+  .hero-side { display: grid; gap: 10px; justify-items: end; }
+  .points {
+    background: color-mix(in srgb, var(--brand-ink) 12%, transparent);
+    border-radius: 14px; padding: 10px 14px; min-width: 170px;
+  }
+  .points strong { display: block; font-family: Fraunces, Georgia, serif; font-size: 22px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .theme-btn {
+    background: color-mix(in srgb, var(--brand-ink) 12%, transparent); color: var(--brand-ink);
+    border: 1px solid color-mix(in srgb, var(--brand-ink) 30%, transparent); border-radius: 999px; padding: 6px 12px; font-size: 13px;
+  }
+
+  /* tabs */
+  .tabs-wrap { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; margin-top: -40px; }
+  .tabs {
+    max-width: 960px; margin: 0 auto; background: var(--surface); border-radius: 999px;
+    box-shadow: var(--shadow); border: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px; gap: 4px;
+  }
+  .tab {
+    background: transparent; border: 0; border-radius: 999px; padding: 10px 6px; font-weight: 600; font-size: 14px; color: var(--muted);
+  }
+  .tab[aria-selected="true"] { background: var(--brand); color: var(--brand-ink); }
+  .tab .count { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: #1b1505; font-size: 12px; }
+
+  main { max-width: 960px; margin: 24px auto 0; }
+  section[hidden], [hidden] { display: none !important; }
+
+  /* Screen switch: the customer app and the staff screen are shown one at a time. */
+  .mode { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--brand-ink) 12%, transparent); }
+  .mode-btn {
+    background: transparent; color: var(--brand-ink); border: 0; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+  }
+  .mode-btn[aria-pressed="true"] { background: var(--brand-ink); color: var(--brand); }
+  body[data-mode="customer"] .only-staff { display: none !important; }
+  body[data-mode="staff"] .only-customer { display: none !important; }
+  body[data-mode="staff"] .tabs-wrap { display: none; }
+  body[data-mode="staff"] .hero { padding-bottom: 28px; }
+
+  .section-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+  .section-title h2 { font-size: 24px; }
+
+  /* menu */
+  .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; scrollbar-width: thin; }
+  .pill-btn {
+    flex: 0 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 14px;
+  }
+  .pill-btn[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+  /* One drink per row, so the customise panel can open directly under any drink without leaving gaps. */
+  .drinks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .drink {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 12px 16px; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 16px;
+    text-align: left; width: 100%; position: relative;
+  }
+  .drink[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+  .drink-cell { min-width: 0; display: grid; gap: 12px; align-content: start; }
+  /* The customise panel takes a full-width row under the tapped drink's row; the drinks after it move down. */
+  #drinks > #customize { grid-column: 1 / -1; margin-top: 0; }
+  .swatch { height: 76px; border-radius: 12px; display: grid; place-items: center; }
+  .swatch svg { width: 52px; height: 52px; }
+  .drink h3 { font-size: 18px; }
+  .drink .row { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .drink .muted { font-size: 13px; }
+  .price { font-weight: 700; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .badge { position: absolute; top: 10px; left: 10px; background: var(--gold); color: #1b1505; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 9px; }
+
+  .customize {
+    margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 18px; display: grid; gap: 16px;
+  }
+  .opt-group { display: grid; gap: 8px; }
+  .opt-group > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-opt {
+    display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface-2);
+    border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px;
+  }
+  .chip-opt input { accent-color: var(--brand); margin: 0; }
+  .chip-opt:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+  .chip-opt small { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; border: 1px solid var(--line); border-radius: 14px; padding: 4px; background: var(--surface-2); }
+  .seg button { background: transparent; border: 0; border-radius: 10px; padding: 7px 12px; font-size: 14px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .seg button small { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .stepper button { width: 34px; height: 34px; border-radius: 999px; border: 0; background: var(--surface-2); font-size: 18px; line-height: 1; }
+  .stepper output { min-width: 28px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cust-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    background: var(--brand); color: var(--brand-ink); border: 0; border-radius: 999px; padding: 13px 20px; font-weight: 700;
+  }
+  .btn.small { padding: 7px 14px; font-size: 13px; }
+  .btn.sec { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+  .btn.danger { background: transparent; color: var(--warn); border: 1px solid var(--warn); }
+  .btn:disabled { opacity: .45; }
+  .msg { min-height: 1.4em; font-size: 14px; color: var(--warn); }
+  .msg.ok { color: var(--ok); }
+
+  /* bag */
+  .bag { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .bag { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; min-width: 0; display: grid; gap: 14px; }
+  .lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+  .lines li:last-child { border-bottom: 0; }
+  .lines .name { font-weight: 600; overflow-wrap: anywhere; }
+  .lines .meta { font-size: 13px; color: var(--muted); }
+  .line-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .remove { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 2px; font-size: 13px; }
+  .sum { display: grid; gap: 6px; font-size: 14px; }
+  .sum div { display: flex; justify-content: space-between; gap: 8px; }
+  .sum .grand { font-size: 18px; font-weight: 700; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+  .earn { font-size: 13px; color: var(--muted); }
+  .field { display: grid; gap: 6px; }
+  .field > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .empty { text-align: center; padding: 36px 12px; color: var(--muted); display: grid; gap: 10px; justify-items: center; }
+
+  /* orders (customer) */
+  .order-list { display: grid; gap: 14px; }
+  .order-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; display: grid; gap: 14px; }
+  .order-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .order-top h3 { font-size: 19px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .steps li { display: grid; gap: 6px; justify-items: start; font-size: 12px; color: var(--muted); }
+  .steps li::before { content: ""; height: 8px; width: 100%; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); box-sizing: border-box; }
+  .steps li.done { color: var(--ink); font-weight: 600; }
+  .steps li.done::before { background: var(--brand); border-color: var(--brand); }
+  .steps li.now { color: var(--brand); font-weight: 700; }
+  .eta { font-size: 14px; color: var(--brand); font-weight: 600; }
+  .note { font-size: 13px; color: var(--muted); font-style: italic; }
+  .tag { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
+  .tag.cancelled { color: var(--warn); border-color: var(--warn); }
+  .order-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* staff */
+  .staff { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .staff { grid-template-columns: 1fr; } }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 480px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+  .stat-grid div { background: var(--surface-2); border-radius: 12px; padding: 10px; }
+  .stat-grid strong { display: block; font-family: Fraunces, Georgia, serif; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .staff-order { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; background: var(--surface-2); }
+  .staff-order .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: var(--surface); cursor: pointer; }
+  .toggle input { accent-color: var(--brand); margin: 0; }
+  .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 260px; overflow: auto; }
+  .log li { font-size: 13px; border-left: 3px solid var(--brand-soft); padding-left: 10px; overflow-wrap: anywhere; }
+  .bubble { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+  .bubble strong { color: var(--brand); }
+
+  /* staff board */
+  .stat-grid.big { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  @media (max-width: 760px) { .stat-grid.big { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; align-items: start; }
+  @media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
+  .column { background: var(--surface-2); border-radius: var(--radius); padding: 12px; display: grid; gap: 10px; min-width: 0; align-content: start; }
+  .column h3 { font-size: 17px; }
+  .tickets { display: grid; gap: 10px; min-width: 0; }
+  .ticket { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 8px; min-width: 0; box-shadow: var(--shadow); }
+  .ticket-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .ticket-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+  .ticket-items .qty { font-weight: 700; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .ticket-items em { color: var(--muted); font-style: normal; font-size: 13px; }
+  .ticket-note { font-size: 13px; color: var(--warn); font-weight: 600; }
+  .ticket-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ticket-channels summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+  .ticket-channels .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .empty-col { padding: 10px; text-align: center; font-size: 13px; }
+  .staff-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+  @media (max-width: 760px) { .staff-side { grid-template-columns: 1fr; } }
+  .top li { display: flex; justify-content: space-between; }
+
+  /* toast */
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+    background: var(--ink); color: var(--bg); border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: calc(100% - 32px); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+
+  footer { max-width: 960px; margin: 32px auto 0; font-size: 12px; color: var(--muted); }
+</style>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <p class="eyebrow">Order ahead</p>
+      <h1>BrewFlow</h1>
+      <p>Espresso, cold drinks, teas and bakery. Make it yours and follow it to the counter.</p>
+    </div>
+    <div class="hero-side">
+      <div class="points only-customer" aria-live="polite">
+        <span class="eyebrow">Your bag</span>
+        <strong id="hero-total">$0.00</strong>
+        <span id="hero-count" style="opacity:.85">0 items</span>
+        <span style="display:block;opacity:.85;font-size:13px" id="hero-points">0 reward points</span>
+      </div>
+      <div class="mode" role="group" aria-label="Which screen to show">
+        <button type="button" class="mode-btn" data-mode="customer" aria-pressed="true">Customer app</button>
+        <button type="button" class="mode-btn" data-mode="staff" aria-pressed="false">Staff screen</button>
+      </div>
+      <button type="button" class="theme-btn" id="theme" aria-label="Change colour theme">Theme: System</button>
+    </div>
+  </div>
+</header>
+
+<div class="tabs-wrap">
+  <nav class="tabs" role="tablist" aria-label="BrewFlow sections">
+    <button class="tab only-customer" role="tab" id="t-menu" aria-controls="v-menu" aria-selected="true" data-view="menu">Menu</button>
+    <button class="tab only-customer" role="tab" id="t-bag" aria-controls="v-bag" aria-selected="false" data-view="bag">Bag<span class="count" id="bag-count">0</span></button>
+    <button class="tab only-customer" role="tab" id="t-orders" aria-controls="v-orders" aria-selected="false" data-view="orders">Orders<span class="count" id="orders-count">0</span></button>
+    <button class="tab only-staff" role="tab" id="t-staff" aria-controls="v-staff" aria-selected="false" data-view="staff">Staff</button>
+  </nav>
+</div>
+
+<main>
+  <!-- MENU -->
+  <section id="v-menu" role="tabpanel" aria-labelledby="t-menu">
+    <div class="section-title">
+      <h2>Menu</h2>
+      <span class="muted">Pick an item, then make it yours</span>
+    </div>
+    <div class="cats" role="group" aria-label="Menu categories" id="cats"></div>
+    <div class="drinks" id="drinks"></div>
+
+    <div class="customize" id="customize" aria-live="polite">
+      <div>
+        <p class="eyebrow">Customise</p>
+        <h3 id="cust-title">Latte</h3>
+        <p class="muted" id="cust-note" style="font-size:14px"></p>
+      </div>
+      <div class="opt-group" id="grp-size">
+        <span>Size</span>
+        <div class="seg" role="group" aria-label="Size" id="sizes"></div>
+      </div>
+      <div class="opt-group" id="grp-temp">
+        <span>Served</span>
+        <div class="seg" role="group" aria-label="Hot or iced" id="temps"></div>
+      </div>
+      <div class="opt-group" id="grp-milk">
+        <span>Milk</span>
+        <div class="seg" role="group" aria-label="Milk" id="milks"></div>
+      </div>
+      <div class="opt-group" id="grp-syrup">
+        <span>Syrup</span>
+        <div class="seg" role="group" aria-label="Syrup" id="syrups"></div>
+      </div>
+      <div class="opt-group" id="grp-extras">
+        <span>Add-ons</span>
+        <div class="chips" id="extras"></div>
+      </div>
+      <div class="cust-foot">
+        <div class="stepper" role="group" aria-label="Quantity">
+          <button type="button" id="qty-minus" aria-label="Fewer">&minus;</button>
+          <output id="qty" aria-live="polite">1</output>
+          <button type="button" id="qty-plus" aria-label="More">+</button>
+        </div>
+        <p class="price num" id="cust-price" style="font-size:20px">$3.50</p>
+        <button type="button" class="btn" id="add-item">Add to bag</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAG -->
+  <section id="v-bag" role="tabpanel" aria-labelledby="t-bag" hidden>
+    <div class="section-title"><h2>Your bag</h2></div>
+    <div class="bag">
+      <div class="card">
+        <ul class="lines" id="lines"></ul>
+      </div>
+      <div class="card">
+        <div class="sum">
+          <div><span class="muted">Subtotal</span><span class="num" id="sub">$0.00</span></div>
+          <div><span class="muted" id="disc-name">No discount</span><span class="num" id="disc-amt">$0.00</span></div>
+          <div class="grand"><span>Total</span><span class="num" id="grand">$0.00</span></div>
+        </div>
+        <p class="earn" id="earn">Earn 0 reward points with this order.</p>
+        <div class="field">
+          <label for="cust"><span>Name for the order</span></label>
+          <input type="text" id="cust" maxlength="40" placeholder="e.g. Sara" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="note"><span>Note for the barista (optional)</span></label>
+          <textarea id="note" maxlength="140" placeholder="e.g. Less ice, please"></textarea>
+        </div>
+        <div class="field">
+          <label for="discount"><span>Discount</span></label>
+          <select id="discount"></select>
+        </div>
+        <button type="button" class="btn" id="place">Place order</button>
+        <p class="msg" id="place-msg" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ORDERS (customer) -->
+  <section id="v-orders" role="tabpanel" aria-labelledby="t-orders" hidden>
+    <div class="section-title"><h2>Your orders</h2><span class="muted">Live status</span></div>
+    <div class="order-list" id="order-list"></div>
+    <div class="card" style="margin-top:16px">
+      <p class="eyebrow">Notifications on your phone</p>
+      <div id="phone" style="display:grid;gap:8px" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- STAFF -->
+  <section id="v-staff" role="tabpanel" aria-labelledby="t-staff" hidden>
+    <div class="section-title"><h2>Staff screen</h2><span class="muted">Live tickets for the counter and kitchen</span></div>
+    <div class="stat-grid big">
+      <div><span class="eyebrow">New</span><strong id="c-new">0</strong></div>
+      <div><span class="eyebrow">Preparing</span><strong id="c-prep">0</strong></div>
+      <div><span class="eyebrow">Ready</span><strong id="c-ready">0</strong></div>
+      <div><span class="eyebrow">Sales</span><strong id="c-sales">$0</strong></div>
+      <div><span class="eyebrow">Avg ticket</span><strong id="c-avg">$0</strong></div>
+    </div>
+    <div class="board">
+      <div class="column"><h3>New orders</h3><div class="tickets" id="col-new"></div></div>
+      <div class="column"><h3>Preparing</h3><div class="tickets" id="col-prep"></div></div>
+      <div class="column"><h3>Ready for pickup</h3><div class="tickets" id="col-ready"></div></div>
+    </div>
+    <div class="staff-side">
+      <div class="card">
+        <p class="eyebrow">Kitchen display</p>
+        <ul class="log" id="kitchen"></ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Top sellers</p>
+        <ul class="log top" id="top"></ul>
+        <p class="eyebrow">Done</p>
+        <ul class="log" id="done"></ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Seller dashboard · <span id="events">0</span> events</p>
+        <ul class="log" id="dash"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  Same design patterns and pricing approach as the BrewFlow C++ console program. Orders are kept in this browser only.
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- helpers ----------
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (n) => "$" + n.toFixed(2);
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  // ---------- menu data ----------
+  // food: true means no size/temperature/milk/syrup/add-ons; it is added by quantity only.
+  const MENU = [
+    { code: "espresso", cat: "coffee", name: "Espresso", price: 2.5, note: "Double shot, short and bold", temps: ["Hot"], milk: false, syrup: false, bg: "#e7d6c3", fg: "#5a3a1f", cup: "short" },
+    { code: "americano", cat: "coffee", name: "Americano", price: 3.0, note: "Espresso over hot water", temps: ["Hot", "Iced"], milk: false, syrup: true, bg: "#e7d6c3", fg: "#5a3a1f", cup: "tall" },
+    { code: "cortado", cat: "coffee", name: "Cortado", price: 3.25, note: "Equal parts espresso and milk", temps: ["Hot"], milk: true, syrup: false, bg: "#f1e2c6", fg: "#7a4f12", cup: "short" },
+    { code: "cappuccino", cat: "coffee", name: "Cappuccino", price: 3.25, note: "Foamy and light", temps: ["Hot"], milk: true, syrup: true, bg: "#f1e2c6", fg: "#7a4f12", cup: "round" },
+    { code: "latte", cat: "coffee", name: "Latte", price: 3.5, note: "Smooth, steamed milk", temps: ["Hot", "Iced"], milk: true, syrup: true, popular: true, bg: "#dcebe0", fg: "#1d5c3a", cup: "tall" },
+    { code: "flatwhite", cat: "coffee", name: "Flat White", price: 3.5, note: "Velvety milk, double ristretto", temps: ["Hot"], milk: true, syrup: false, bg: "#dcebe0", fg: "#1d5c3a", cup: "round" },
+    { code: "mocha", cat: "coffee", name: "Mocha", price: 3.85, note: "Espresso, dark chocolate, milk", temps: ["Hot", "Iced"], milk: true, syrup: false, bg: "#ead7cf", fg: "#6b3426", cup: "round" },
+    { code: "macchiato", cat: "coffee", name: "Caramel Macchiato", price: 3.95, note: "Vanilla, milk, espresso, caramel drizzle", temps: ["Hot", "Iced"], milk: true, syrup: true, bg: "#f1e2c6", fg: "#7a4f12", cup: "tall" },
+    { code: "coldbrew", cat: "cold", name: "Cold Brew", price: 3.25, note: "Slow-steeped for 18 hours", temps: ["Iced"], milk: true, syrup: true, bg: "#d9e6ec", fg: "#2c5566", cup: "glass" },
+    { code: "frappe", cat: "cold", name: "Vanilla Frappé", price: 4.25, note: "Blended, cold, whipped top", temps: ["Iced"], milk: true, syrup: true, bg: "#eee3f2", fg: "#5e3a72", cup: "glass" },
+    { code: "matcha", cat: "tea", name: "Matcha Latte", price: 3.75, note: "Ceremonial-grade matcha and milk", temps: ["Hot", "Iced"], milk: true, syrup: true, bg: "#dfe9cf", fg: "#4b6b1f", cup: "tall" },
+    { code: "chai", cat: "tea", name: "Chai Latte", price: 3.6, note: "Spiced black tea with steamed milk", temps: ["Hot", "Iced"], milk: true, syrup: true, bg: "#f0dfc9", fg: "#7a4a1c", cup: "tall" },
+    { code: "hotchoc", cat: "tea", name: "Hot Chocolate", price: 3.2, note: "Rich, with steamed milk", temps: ["Hot"], milk: true, syrup: false, bg: "#ead7cf", fg: "#6b3426", cup: "round" },
+    { code: "englishtea", cat: "tea", name: "English Breakfast", price: 2.25, note: "Black tea, served hot", temps: ["Hot", "Iced"], milk: false, syrup: false, bg: "#efe6d2", fg: "#6b5320", cup: "round" },
+    { code: "croissant", cat: "bakery", name: "Butter Croissant", price: 2.75, note: "Baked fresh each morning", food: true, bg: "#f3e3bf", fg: "#8a5a17", cup: "bakery" },
+    { code: "muffin", cat: "bakery", name: "Blueberry Muffin", price: 3.25, note: "Made with real blueberries", food: true, bg: "#dfe0ef", fg: "#3f4a85", cup: "bakery" },
+    { code: "cookie", cat: "bakery", name: "Chocolate Chip Cookie", price: 2.25, note: "Soft centre, crisp edge", food: true, bg: "#ead7cf", fg: "#6b3426", cup: "bakery" },
+  ];
+  const CATEGORIES = [
+    { code: "all", name: "All" },
+    { code: "coffee", name: "Espresso" },
+    { code: "cold", name: "Cold" },
+    { code: "tea", name: "Tea & more" },
+    { code: "bakery", name: "Bakery" },
+  ];
+  const SIZES = [
+    { code: "small", name: "Small", delta: -0.5 },
+    { code: "regular", name: "Regular", delta: 0 },
+    { code: "large", name: "Large", delta: 0.75 },
+  ];
+  const MILKS = [
+    { code: "whole", name: "Whole", delta: 0 },
+    { code: "skim", name: "Skim", delta: 0 },
+    { code: "oat", name: "Oat", delta: 0.75 },
+    { code: "almond", name: "Almond", delta: 0.6 },
+  ];
+  const SYRUPS = [
+    { code: "none", name: "None", delta: 0 },
+    { code: "vanilla", name: "Vanilla", delta: 0.6 },
+    { code: "caramel", name: "Caramel", delta: 0.6 },
+    { code: "hazelnut", name: "Hazelnut", delta: 0.6 },
+  ];
+  const EXTRAS = [
+    { code: "shot", name: "Extra shot", price: 1.0 },
+    { code: "cream", name: "Whipped cream", price: 0.6 },
+    { code: "honey", name: "Honey", price: 0.3 },
+  ];
+  const STATUSES = ["Preparing", "Ready", "Picked up"];
+  const STEPS = ["Placed", "Preparing", "Ready", "Picked up"];
+
+  function artSVG(kind, color) {
+    if (kind === "bakery") {
+      return `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="36" rx="22" ry="14" fill="${color}" opacity=".85"/><path d="M22 30 Q32 20 42 30" fill="none" stroke="${color}" stroke-width="3"/><path d="M32 24 L32 46" stroke="#fff" stroke-opacity=".5" stroke-width="2"/></svg>`;
+    }
+    if (kind === "glass") {
+      return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 16 L44 16 L41 54 Q41 56 39 56 L25 56 Q23 56 23 54 Z" fill="${color}" opacity=".35"/><path d="M22 28 L42 28 L41 54 Q41 56 39 56 L25 56 Q23 56 23 54 Z" fill="${color}" opacity=".85"/><rect x="20" y="12" width="24" height="5" rx="2" fill="${color}"/></svg>`;
+    }
+    const lid = `<rect x="14" y="14" width="36" height="6" rx="3" fill="${color}"/>`;
+    const body = kind === "tall"
+      ? `<path d="M18 22 L46 22 L43 52 Q43 56 39 56 L25 56 Q21 56 21 52 Z" fill="${color}" opacity=".85"/>`
+      : kind === "short"
+      ? `<path d="M20 30 L44 30 L41 50 Q41 54 37 54 L27 54 Q23 54 23 50 Z" fill="${color}" opacity=".85"/>`
+      : `<path d="M18 24 L46 24 L43 50 Q43 54 39 54 L25 54 Q21 54 21 50 Z" fill="${color}" opacity=".85"/><path d="M46 30 Q54 30 52 38 Q50 44 44 44" fill="none" stroke="${color}" stroke-width="3"/>`;
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">${body}${lid}</svg>`;
+  }
+
+  // ---------- Factory + Decorator ----------
+  // The factory finds the base item. Each option (size, milk, syrup, add-on) wraps the item built so far.
+  const MenuFactory = {
+    create(code) {
+      const base = MENU.find((m) => m.code === code);
+      if (!base) return null;
+      return { description: base.name, cost: base.price, temp: null, parts: [] };
+    },
+  };
+  function wrapSize(d, code) {
+    const s = SIZES.find((x) => x.code === code);
+    if (!s || s.code === "regular") return d;
+    return { ...d, description: s.name + " " + d.description, cost: d.cost + s.delta };
+  }
+  function wrapMilk(d, code) {
+    const m = MILKS.find((x) => x.code === code);
+    if (!m || m.code === "whole") return d;
+    return { ...d, description: d.description + " (" + m.name + " milk)", cost: d.cost + m.delta, parts: [...d.parts, m.name + " milk"] };
+  }
+  function wrapSyrup(d, code) {
+    const s = SYRUPS.find((x) => x.code === code);
+    if (!s || s.code === "none") return d;
+    return { ...d, description: d.description + " + " + s.name + " syrup", cost: d.cost + s.delta, parts: [...d.parts, s.name + " syrup"] };
+  }
+  function wrapExtra(d, code) {
+    const e = EXTRAS.find((x) => x.code === code);
+    if (!e) return d;
+    return { ...d, description: d.description + " + " + e.name, cost: d.cost + e.price, parts: [...d.parts, e.name] };
+  }
+  function makeItem(code, opts) {
+    const m = MENU.find((x) => x.code === code);
+    if (!m) return null;
+    let d = MenuFactory.create(code);
+    if (m.food) {
+      return { description: m.name, cost: m.price, temp: null, qty: opts.qty || 1, code, food: true };
+    }
+    // Only options that apply to this drink are added (an espresso never gets milk or syrup).
+    d = wrapSize(d, opts.size);
+    if (m.milk) d = wrapMilk(d, opts.milk);
+    if (m.syrup) d = wrapSyrup(d, opts.syrup);
+    for (const x of opts.extras || []) d = wrapExtra(d, x);
+    const temp = m.temps.includes(opts.temp) ? opts.temp : m.temps[0];
+    return { description: d.description, cost: d.cost, temp, qty: opts.qty || 1, code, food: false };
+  }
+
+  // ---------- Strategy: discount policies ----------
+  const DISCOUNTS = {
+    none: { name: "No discount", apply: (a) => a },
+    student: { name: "Student (15% off)", apply: (a) => a * 0.85 },
+    happy: { name: "Happy hour (25% off)", apply: (a) => a * 0.75 },
+    loyalty: { name: "Loyalty reward (-$2.00)", apply: (a) => Math.max(0, a - 2) },
+  };
+
+  // ---------- Observer: subject and observers ----------
+  class Order {
+    constructor(id, customer, items, discountKey, note, example = false) {
+      this.id = id;
+      this.customer = customer;
+      this.items = items;
+      this.discountKey = discountKey;
+      this.note = note;
+      this.example = example;
+      this.createdAt = Date.now();
+      this.status = "Placed";
+      this.observers = new Set();
+    }
+    units() { return this.items.reduce((s, i) => s + i.qty, 0); }
+    subtotal() { return this.items.reduce((s, i) => s + i.cost * i.qty, 0); }
+    total() { return DISCOUNTS[this.discountKey].apply(this.subtotal()); }
+    itemSummary() {
+      return this.items.map((i) => (i.qty > 1 ? i.qty + " × " : "") + i.description + (i.temp ? " (" + i.temp + ")" : "")).join(", ");
+    }
+    minutesLeft() { return this.items.some((i) => !i.food) ? 3 + 2 * this.units() : 2 + this.units(); }
+    attach(o) { this.observers.add(o); }
+    detach(o) { this.observers.delete(o); }
+    setStatus(s) {
+      this.status = s;
+      this.observers.forEach((o) => o.update(this));
+    }
+  }
+
+  const logs = { customer: [], kitchen: [], dashboard: [] };
+  let events = 0;
+  function pushLog(key, msg) {
+    logs[key].unshift(msg);
+    logs[key] = logs[key].slice(0, 30);
+  }
+  const observers = {
+    customer: { label: "Customer app", update(o) { pushLog("customer", { who: o.customer, text: "Order #" + o.id + " is " + o.status }); } },
+    kitchen: { label: "Kitchen display", update(o) { pushLog("kitchen", "#" + o.id + " " + o.status + ": " + o.itemSummary() + (o.note ? " · Note: " + o.note : "")); } },
+    dashboard: { label: "Seller dashboard", update(o) { events++; pushLog("dashboard", "#" + o.id + " to " + o.status); } },
+  };
+
+  // ---------- Singleton: one order registry ----------
+  const OrderManager = (() => {
+    let nextId = 1001;
+    const orders = [];
+    return {
+      create(customer, items, discountKey, note, example) {
+        const o = new Order(nextId++, customer, items, discountKey, note, example);
+        orders.push(o);
+        return o;
+      },
+      all() { return orders; },
+      find(id) { return orders.find((o) => o.id === id) || null; },
+    };
+  })();
+
+  // ---------- UI state ----------
+  const state = {
+    item: null,
+    cat: "all",
+    size: "regular",
+    temp: "Hot",
+    milk: "whole",
+    syrup: "none",
+    extras: [],
+    qty: 1,
+    bag: [],
+    themeIdx: 0,
+  };
+  const THEMES = [
+    { label: "Light", value: "light" },
+    { label: "Dark", value: "dark" },
+  ];
+
+  // The bag survives a reload in this browser. Storage can be blocked, so every access is guarded.
+  function saveBag() {
+    try { localStorage.setItem("brewflow.bag", JSON.stringify(state.bag)); } catch (e) { /* storage unavailable */ }
+  }
+  function loadBag() {
+    try {
+      const raw = localStorage.getItem("brewflow.bag");
+      if (raw) state.bag = JSON.parse(raw) || [];
+    } catch (e) { state.bag = []; }
+  }
+
+  // ---------- rendering ----------
+  function currentItem() { return MENU.find((m) => m.code === state.item); }
+
+  function renderCats() {
+    $("#cats").innerHTML = CATEGORIES.map((c) =>
+      `<button type="button" class="pill-btn" data-cat="${c.code}" aria-pressed="${c.code === state.cat}">${esc(c.name)}</button>`).join("");
+  }
+
+  function renderMenu() {
+    renderCats();
+    const shown = MENU.filter((m) => state.cat === "all" || m.cat === state.cat);
+    // The customise panel lives under the selected drink: move it back to the page first, then into that drink's cell.
+    $("#v-menu").appendChild($("#customize"));
+    const grid = $("#drinks");
+    grid.innerHTML = shown.map((m) => `
+      <div class="drink-cell">
+        <button type="button" class="drink" data-item="${m.code}" aria-pressed="${m.code === state.item}">
+          <div class="swatch" style="background:${m.bg}">${artSVG(m.cup, m.fg)}</div>
+          <div>
+            <h3>${esc(m.name)}</h3>
+            <p class="muted">${esc(m.note)}</p>
+          </div>
+          <div class="row"><span class="price num">${money(m.price)}</span><span class="muted">Choose</span></div>
+        </button>
+      </div>`).join("");
+    // Put the customise panel directly under the tapped drink; the drinks after it move down.
+    const idx = shown.findIndex((m) => m.code === state.item);
+    if (idx >= 0) {
+      grid.querySelectorAll(".drink-cell")[idx].after($("#customize"));
+      $("#customize").hidden = false;
+    } else {
+      $("#customize").hidden = true;
+    }
+
+    const m = currentItem();
+    if (!m) {
+      // No drink is open: the customise panel stays hidden.
+      $("#customize").hidden = true;
+      return;
+    }
+    $("#cust-title").textContent = m.name;
+    $("#cust-note").textContent = m.note;
+
+    // Show only the options that apply to this item.
+    $("#grp-size").hidden = !!m.food;
+    $("#grp-temp").hidden = !!m.food || m.temps.length < 2;
+    $("#grp-milk").hidden = !m.milk;
+    $("#grp-syrup").hidden = !m.syrup;
+    $("#grp-extras").hidden = !!m.food;
+    $("#add-item").textContent = m.food ? "Add to bag" : "Add to bag";
+    if (!m.food && !m.temps.includes(state.temp)) state.temp = m.temps[0];
+
+    $("#sizes").innerHTML = SIZES.map((s) => `
+      <button type="button" data-size="${s.code}" aria-pressed="${s.code === state.size}">${s.name}${s.delta ? ` <small>${s.delta > 0 ? "+" : "−"}${money(Math.abs(s.delta))}</small>` : ""}</button>`).join("");
+    $("#temps").innerHTML = (m.temps || []).map((t) => `
+      <button type="button" data-temp="${t}" aria-pressed="${t === state.temp}">${t}</button>`).join("");
+    $("#milks").innerHTML = MILKS.map((x) => `
+      <button type="button" data-milk="${x.code}" aria-pressed="${x.code === state.milk}">${x.name}${x.delta ? ` <small>+${money(x.delta)}</small>` : ""}</button>`).join("");
+    $("#syrups").innerHTML = SYRUPS.map((x) => `
+      <button type="button" data-syrup="${x.code}" aria-pressed="${x.code === state.syrup}">${x.name}${x.delta ? ` <small>+${money(x.delta)}</small>` : ""}</button>`).join("");
+    $("#extras").innerHTML = EXTRAS.map((e) => `
+      <label class="chip-opt"><input type="checkbox" name="extra" value="${e.code}" ${state.extras.includes(e.code) ? "checked" : ""}> ${esc(e.name)} <small>+${money(e.price)}</small></label>`).join("");
+
+    $("#qty").textContent = state.qty;
+    updateCustomPrice();
+  }
+
+  function unitPrice() {
+    const m = currentItem();
+    if (m.food) return m.price;
+    const size = SIZES.find((s) => s.code === state.size).delta;
+    const milk = m.milk ? MILKS.find((x) => x.code === state.milk).delta : 0;
+    const syrup = m.syrup ? SYRUPS.find((x) => x.code === state.syrup).delta : 0;
+    const extras = state.extras.reduce((s, c) => s + (EXTRAS.find((x) => x.code === c)?.price || 0), 0);
+    return m.price + size + milk + syrup + extras;
+  }
+
+  function updateCustomPrice() {
+    $("#cust-price").textContent = money(unitPrice() * state.qty);
+  }
+
+  function bagCount() { return state.bag.reduce((s, i) => s + i.qty, 0); }
+  function bagSubtotal() { return state.bag.reduce((s, i) => s + i.cost * i.qty, 0); }
+
+  function renderBag() {
+    const count = bagCount();
+    const sub = bagSubtotal();
+    $("#lines").innerHTML = state.bag.length
+      ? state.bag.map((d, i) => `
+        <li>
+          <div>
+            <div class="name">${esc(d.description)}</div>
+            <div class="meta">${esc(d.temp || "Ready to go")}</div>
+          </div>
+          <div class="line-right">
+            <span class="num">${money(d.cost * d.qty)}</span>
+            <div class="stepper" role="group" aria-label="Quantity for ${esc(d.description)}">
+              <button type="button" data-qty="-1" data-index="${i}" aria-label="One fewer">&minus;</button>
+              <output>${d.qty}</output>
+              <button type="button" data-qty="1" data-index="${i}" aria-label="One more">+</button>
+            </div>
+            <button type="button" class="remove" data-remove="${i}">Remove</button>
+          </div>
+        </li>`).join("")
+      : `<li class="empty" style="display:block;border:0"><p>Your bag is empty.</p><div style="margin-top:10px"><button type="button" class="btn small" data-go="menu">Browse the menu</button></div></li>`;
+
+    const key = $("#discount").value || "none";
+    const grand = DISCOUNTS[key].apply(sub);
+    $("#sub").textContent = money(sub);
+    $("#disc-name").textContent = DISCOUNTS[key].name;
+    $("#disc-amt").textContent = "−" + money(sub - grand);
+    $("#grand").textContent = money(grand);
+    const pts = Math.floor(grand);
+    $("#earn").textContent = "Earn " + pts + " reward " + (pts === 1 ? "point" : "points") + " with this order.";
+    $("#place").disabled = count === 0;
+
+    $("#hero-total").textContent = money(sub);
+    $("#hero-count").textContent = count + (count === 1 ? " item" : " items");
+    $("#bag-count").textContent = count;
+  }
+
+  function rewardPoints() {
+    return OrderManager.all().filter((o) => o.status !== "Cancelled").reduce((s, o) => s + Math.floor(o.total()), 0);
+  }
+
+  function renderOrderList() {
+    const list = OrderManager.all();
+    const pts = rewardPoints();
+    $("#orders-count").textContent = list.length;
+    $("#hero-points").textContent = pts + " reward " + (pts === 1 ? "point" : "points");
+    if (!list.length) {
+      $("#order-list").innerHTML = `<div class="card empty"><p>No orders yet.</p><div><button type="button" class="btn small" data-go="menu">Start an order</button></div></div>`;
+      return;
+    }
+    $("#order-list").innerHTML = list.slice().reverse().map((o) => {
+      const cancelled = o.status === "Cancelled";
+      const idx = STEPS.indexOf(o.status);
+      const canCancel = o.status === "Placed" || o.status === "Preparing";
+      const eta = o.status === "Picked up" ? "Picked up" : o.status === "Ready" ? "Ready for pickup" : "Ready in about " + o.minutesLeft() + " min";
+      return `
+      <article class="order-card">
+        <div class="order-top">
+          <h3>Order #${o.id}</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            ${o.example ? '<span class="tag">Sample</span>' : ""}
+            ${cancelled ? '<span class="tag cancelled">Cancelled</span>' : ""}
+            <span class="muted">${esc(o.customer)}</span>
+          </div>
+        </div>
+        <p>${esc(o.itemSummary())}</p>
+        ${o.note ? `<p class="note">Note: ${esc(o.note)}</p>` : ""}
+        ${cancelled ? "" : `
+        <ol class="steps" aria-label="Progress for order ${o.id}">
+          ${STEPS.map((s, i) => `<li class="${i < idx ? "done" : i === idx ? "now" : ""}">${s}</li>`).join("")}
+        </ol>
+        <p class="eta">${esc(eta)}</p>`}
+        <div class="order-top">
+          <span class="muted">${esc(DISCOUNTS[o.discountKey].name)}</span>
+          <strong class="num">${money(o.total())}</strong>
+        </div>
+        <div class="order-actions">
+          <button type="button" class="btn sec small" data-action="reorder" data-id="${o.id}">Order again</button>
+          ${canCancel ? `<button type="button" class="btn danger small" data-action="cancel" data-id="${o.id}">Cancel order</button>` : ""}
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  // Staff board: one ticket per order, grouped by where it is in the workflow.
+  const NEXT = {
+    Placed: { to: "Preparing", label: "Start preparing" },
+    Preparing: { to: "Ready", label: "Mark ready" },
+    Ready: { to: "Picked up", label: "Mark picked up" },
+  };
+  function agoText(createdAt) {
+    const m = Math.floor((Date.now() - createdAt) / 60000);
+    return m < 1 ? "just now" : m + " min ago";
+  }
+  function ticketHTML(o) {
+    const next = NEXT[o.status];
+    const canCancel = o.status === "Placed" || o.status === "Preparing";
+    return `
+      <article class="ticket" data-id="${o.id}">
+        <header class="ticket-top">
+          <strong>#${o.id} · ${esc(o.customer)}</strong>
+          <span class="muted" data-created="${o.createdAt}" data-elapsed>${agoText(o.createdAt)}</span>
+        </header>
+        <ul class="ticket-items">
+          ${o.items.map((i) => `<li><span class="qty">${i.qty}×</span> ${esc(i.description)}${i.temp ? ` <em>${esc(i.temp)}</em>` : ""}</li>`).join("")}
+        </ul>
+        ${o.note ? `<p class="ticket-note">Note: ${esc(o.note)}</p>` : ""}
+        <div class="ticket-actions">
+          ${next ? `<button type="button" class="btn small" data-action="status" data-status="${next.to}">${next.label}</button>` : ""}
+          ${canCancel ? `<button type="button" class="btn danger small" data-action="cancel">Cancel</button>` : ""}
+        </div>
+        <details class="ticket-channels">
+          <summary>Notify</summary>
+          <div class="row">
+            ${Object.entries(observers).map(([k, ob]) =>
+              `<label class="toggle"><input type="checkbox" data-action="sub" data-key="${k}" ${o.observers.has(ob) ? "checked" : ""}> ${esc(ob.label)}</label>`).join("")}
+          </div>
+        </details>
+      </article>`;
+  }
+  function fillColumn(id, orders, emptyText) {
+    $(id).innerHTML = orders.length ? orders.map(ticketHTML).join("") : `<p class="muted empty-col">${emptyText}</p>`;
+  }
+
+  function renderStaff() {
+    const list = OrderManager.all();
+    const live = list.filter((o) => o.status !== "Cancelled");
+    const sales = live.reduce((s, o) => s + o.total(), 0);
+    const byStatus = (st) => list.filter((o) => o.status === st).slice().reverse();
+    const placed = byStatus("Placed");
+    const prep = byStatus("Preparing");
+    const ready = byStatus("Ready");
+
+    $("#c-new").textContent = placed.length;
+    $("#c-prep").textContent = prep.length;
+    $("#c-ready").textContent = ready.length;
+    $("#c-sales").textContent = money(sales);
+    $("#c-avg").textContent = live.length ? money(sales / live.length) : "$0.00";
+    $("#events").textContent = events;
+
+    fillColumn("#col-new", placed, "No new orders.");
+    fillColumn("#col-prep", prep, "Nothing in progress.");
+    fillColumn("#col-ready", ready, "Nothing waiting for pickup.");
+
+    const done = list.filter((o) => o.status === "Picked up" || o.status === "Cancelled").slice().reverse();
+    $("#done").innerHTML = done.length
+      ? done.map((o) => `<li><strong>#${o.id}</strong> ${esc(o.customer)} · ${esc(o.status)}</li>`).join("")
+      : `<li class="muted">Nothing finished yet.</li>`;
+
+    const counts = {};
+    live.forEach((o) => o.items.forEach((i) => { counts[i.code] = (counts[i.code] || 0) + i.qty; }));
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    $("#top").innerHTML = top.length
+      ? top.map(([code, n]) => `<li><span>${esc(MENU.find((m) => m.code === code).name)}</span><span class="num">${n}</span></li>`).join("")
+      : `<li class="muted">No sales yet.</li>`;
+
+    $("#kitchen").innerHTML = logs.kitchen.length
+      ? logs.kitchen.map((m) => `<li>${esc(m)}</li>`).join("")
+      : `<li class="muted">Tickets appear here as orders come in.</li>`;
+    $("#dash").innerHTML = logs.dashboard.length
+      ? logs.dashboard.map((m) => `<li>${esc(m)}</li>`).join("")
+      : `<li class="muted">Event log is empty.</li>`;
+  }
+
+  function renderAll() {
+    renderBag();
+    renderOrderList();
+    renderStaff();
+    saveBag();
+  }
+
+  // ---------- actions ----------
+  function addToBag() {
+    const item = makeItem(state.item, { size: state.size, temp: state.temp, milk: state.milk, syrup: state.syrup, extras: state.extras, qty: state.qty });
+    if (!item) return;
+    // The same item with the same options merges into one line.
+    const same = state.bag.find((i) => i.description === item.description && i.temp === item.temp);
+    if (same) same.qty += item.qty; else state.bag.push(item);
+    toast(item.qty + " × " + item.description + " added");
+    state.qty = 1;
+    state.extras = [];
+    renderMenu();
+    renderAll();
+  }
+
+  function placeOrder() {
+    if (!state.bag.length) return;
+    const name = $("#cust").value.trim() || "Guest";
+    const key = $("#discount").value;
+    const note = $("#note").value.trim();
+    const o = OrderManager.create(name, state.bag.map((i) => ({ ...i })), key, note, false);
+    Object.values(observers).forEach((ob) => o.attach(ob));
+    state.bag = [];
+    $("#cust").value = "";
+    $("#note").value = "";
+    $("#place-msg").className = "msg ok";
+    $("#place-msg").textContent = "Order #" + o.id + " placed. Track it on the Orders tab.";
+    renderAll();
+    toast("Order #" + o.id + " placed");
+  }
+
+  function setStatus(id, status) {
+    const o = OrderManager.find(id);
+    if (!o || o.status === status || o.status === "Cancelled") return;
+    o.setStatus(status);
+    renderAll();
+  }
+
+  function cancelOrder(id) {
+    const o = OrderManager.find(id);
+    if (!o || (o.status !== "Placed" && o.status !== "Preparing")) return;
+    o.setStatus("Cancelled");
+    renderAll();
+    toast("Order #" + id + " cancelled");
+  }
+
+  function reorder(id) {
+    const o = OrderManager.find(id);
+    if (!o) return;
+    o.items.forEach((item) => {
+      const same = state.bag.find((i) => i.description === item.description && i.temp === item.temp);
+      if (same) same.qty += item.qty; else state.bag.push({ ...item });
+    });
+    renderAll();
+    showView("bag");
+    toast("Items from #" + id + " added to your bag");
+  }
+
+  function toggleSub(id, key, on) {
+    const o = OrderManager.find(id);
+    if (!o) return;
+    const ob = observers[key];
+    if (on) o.attach(ob); else o.detach(ob);
+    pushLog("dashboard", "#" + id + (on ? " subscribed: " : " unsubscribed: ") + ob.label);
+    renderAll();
+  }
+
+  function showView(name) {
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.setAttribute("aria-selected", t.dataset.view === name ? "true" : "false");
+    });
+    ["menu", "bag", "orders", "staff"].forEach((v) => {
+      $("#v-" + v).hidden = v !== name;
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function applyTheme() {
+    const t = THEMES[state.themeIdx];
+    if (t.value) document.documentElement.dataset.theme = t.value;
+    else delete document.documentElement.dataset.theme;
+    $("#theme").textContent = "Theme: " + t.label;
+    try { localStorage.setItem("brewflow.theme2", String(state.themeIdx)); } catch (e) { /* storage unavailable */ }
+  }
+
+  // ---------- screen switch ----------
+  // "Customer app" and "Staff screen" are two views of the same page, so orders stay in sync.
+  function setMode(mode) {
+    document.body.dataset.mode = mode;
+    document.querySelectorAll(".mode-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    showView(mode === "staff" ? "staff" : "menu");
+    try { history.replaceState(null, "", "#" + mode); } catch (e) { /* address bar not available */ }
+  }
+
+  // ---------- events ----------
+  document.querySelector(".hero-side").addEventListener("click", (e) => {
+    const b = e.target.closest(".mode-btn");
+    if (b) setMode(b.dataset.mode);
+  });
+  document.querySelector(".tabs").addEventListener("click", (e) => {
+    const t = e.target.closest(".tab");
+    if (t) showView(t.dataset.view);
+  });
+  $("#theme").addEventListener("click", () => {
+    state.themeIdx = (state.themeIdx + 1) % THEMES.length;
+    applyTheme();
+  });
+  $("#cats").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]");
+    if (!b) return;
+    state.cat = b.dataset.cat;
+    renderMenu();
+  });
+  $("#drinks").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-item]");
+    if (!b) return;
+    // Tapping an open drink closes it; tapping another drink opens that one instead.
+    state.item = state.item === b.dataset.item ? null : b.dataset.item;
+    state.extras = [];
+    renderMenu();
+    if (state.item) $("#customize").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  $("#customize").addEventListener("click", (e) => {
+    const s = e.target.closest("[data-size]");
+    if (s) { state.size = s.dataset.size; renderMenu(); return; }
+    const t = e.target.closest("[data-temp]");
+    if (t) { state.temp = t.dataset.temp; renderMenu(); return; }
+    const m = e.target.closest("[data-milk]");
+    if (m) { state.milk = m.dataset.milk; renderMenu(); return; }
+    const y = e.target.closest("[data-syrup]");
+    if (y) { state.syrup = y.dataset.syrup; renderMenu(); }
+  });
+  $("#extras").addEventListener("change", (e) => {
+    const box = e.target.closest('input[name="extra"]');
+    if (!box) return;
+    state.extras = box.checked ? [...state.extras, box.value] : state.extras.filter((x) => x !== box.value);
+    updateCustomPrice();
+  });
+  $("#qty-minus").addEventListener("click", () => { state.qty = Math.max(1, state.qty - 1); $("#qty").textContent = state.qty; updateCustomPrice(); });
+  $("#qty-plus").addEventListener("click", () => { state.qty = Math.min(9, state.qty + 1); $("#qty").textContent = state.qty; updateCustomPrice(); });
+  $("#add-item").addEventListener("click", addToBag);
+
+  $("#lines").addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) { showView("menu"); return; }
+    const q = e.target.closest("[data-qty]");
+    if (q) {
+      const idx = Number(q.dataset.index);
+      const item = state.bag[idx];
+      if (!item) return;
+      item.qty += Number(q.dataset.qty);
+      if (item.qty < 1) state.bag.splice(idx, 1);
+      renderAll();
+      return;
+    }
+    const r = e.target.closest("[data-remove]");
+    if (r) {
+      state.bag.splice(Number(r.dataset.remove), 1);
+      renderAll();
+    }
+  });
+  $("#discount").addEventListener("change", renderBag);
+  $("#place").addEventListener("click", placeOrder);
+
+  $("#order-list").addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) { showView("menu"); return; }
+    const b = e.target.closest("[data-action]");
+    if (!b) return;
+    const id = Number(b.dataset.id);
+    if (b.dataset.action === "reorder") reorder(id);
+    if (b.dataset.action === "cancel") cancelOrder(id);
+  });
+
+  $("#v-staff").addEventListener("click", (e) => {
+    const card = e.target.closest(".ticket");
+    if (!card) return;
+    const id = Number(card.dataset.id);
+    const st = e.target.closest('button[data-action="status"]');
+    if (st) { setStatus(id, st.dataset.status); return; }
+    if (e.target.closest('button[data-action="cancel"]')) cancelOrder(id);
+  });
+  $("#v-staff").addEventListener("change", (e) => {
+    const box = e.target.closest('input[data-action="sub"]');
+    if (!box) return;
+    toggleSub(Number(box.closest(".ticket").dataset.id), box.dataset.key, box.checked);
+  });
+
+  // ---------- start ----------
+  $("#discount").innerHTML = Object.entries(DISCOUNTS).map(([k, d]) => `<option value="${k}">${esc(d.name)}</option>`).join("");
+  // Start in the device's light or dark setting, then remember the choice made with the button.
+  state.themeIdx = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? 1 : 0;
+  try {
+    const saved = localStorage.getItem("brewflow.theme2");
+    if (saved === "0" || saved === "1") state.themeIdx = Number(saved);
+  } catch (e) { /* storage unavailable */ }
+  applyTheme();
+  loadBag();
+  renderMenu();
+  renderAll();
+  // Keep "x min ago" current without rebuilding the board (which would close open panels).
+  setInterval(() => {
+    document.querySelectorAll("[data-elapsed]").forEach((el) => { el.textContent = agoText(Number(el.dataset.created)); });
+  }, 30000);
+  setMode(location.hash === "#staff" ? "staff" : "customer");
+})();
+</script>

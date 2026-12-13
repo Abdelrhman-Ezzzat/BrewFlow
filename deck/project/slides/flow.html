@@ -1,0 +1,12 @@
+<section id="flow">
+<p class="eyebrow">Component interaction</p>
+<h2>How one order moves through the system</h2>
+<ol>
+<li>OrderManager creates a new order with the next number.</li>
+<li>The factory builds each drink; add-ons wrap it.</li>
+<li>The discount strategy sets the discount and the total updates.</li>
+<li>The order's status changes to Ready.</li>
+<li>Every attached observer is notified, and each shows the update.</li>
+</ol>
+<aside>Trace one order through the steps above, pointing at the component responsible for each.</aside>
+</section>

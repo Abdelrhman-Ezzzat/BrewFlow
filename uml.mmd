@@ -1,0 +1,78 @@
+classDiagram
+direction TB
+class Beverage {
+  <<abstract>>
+  +description() string
+  +cost() double
+}
+class Espresso
+class Latte
+class Cappuccino
+class AddOn {
+  <<abstract>>
+  #inner_ Beverage
+}
+class ExtraShot
+class OatMilk
+class VanillaSyrup
+class BeverageFactory {
+  <<factory>>
+  +create(code) Beverage
+}
+class DiscountStrategy {
+  <<abstract>>
+  +apply(amount) double
+  +name() string
+}
+class NoDiscount
+class StudentDiscount
+class HappyHourDiscount
+class LoyaltyDiscount
+class OrderObserver {
+  <<abstract>>
+  +update(order)
+}
+class Order {
+  -id_ int
+  -customer_ string
+  -status_ string
+  -items_ Beverage[]
+  -discount_ DiscountStrategy
+  -observers_ OrderObserver[]
+  +addItem(item)
+  +setDiscount(strategy)
+  +total() double
+  +attach(observer)
+  +detach(observer)
+  +setStatus(status)
+}
+class CustomerApp
+class KitchenDisplay
+class SellerDashboard
+class OrderManager {
+  <<singleton>>
+  -nextId_ int
+  -orders_ Order[]
+  +instance() OrderManager
+  +createOrder(customer) Order
+}
+Beverage <|-- Espresso
+Beverage <|-- Latte
+Beverage <|-- Cappuccino
+Beverage <|-- AddOn
+AddOn <|-- ExtraShot
+AddOn <|-- OatMilk
+AddOn <|-- VanillaSyrup
+AddOn o-- Beverage : wraps
+BeverageFactory ..> Beverage : creates
+DiscountStrategy <|-- NoDiscount
+DiscountStrategy <|-- StudentDiscount
+DiscountStrategy <|-- HappyHourDiscount
+DiscountStrategy <|-- LoyaltyDiscount
+OrderObserver <|-- CustomerApp
+OrderObserver <|-- KitchenDisplay
+OrderObserver <|-- SellerDashboard
+Order o-- Beverage : items
+Order o-- DiscountStrategy : uses
+Order o-- OrderObserver : notifies
+OrderManager "1" *-- "0..*" Order : owns

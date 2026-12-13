@@ -1,0 +1,156 @@
+:root {
+  --ink: #14201b;
+  --paper: #f7f3ec;
+  --green: #1d5c3a;
+  --green-ink: #f7f3ec;
+  --gold: #c8912c;
+  --muted: #4a5751;
+  --card: #ffffff;
+  --line: #d9d2c3;
+}
+
+section {
+  box-sizing: border-box;
+  width: 1920px;
+  height: 1080px;
+  padding: 128px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 36px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, Arial, sans-serif;
+}
+
+section.dark {
+  background: var(--green);
+  color: var(--green-ink);
+}
+
+h1, h2, h3 {
+  font-family: "Space Grotesk", Arial, sans-serif;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.08;
+}
+
+h1 { font-size: 150px; }
+h2 { font-size: 88px; }
+h3 { font-size: 44px; }
+
+p {
+  font-size: 32px;
+  line-height: 1.4;
+  margin: 0;
+  color: var(--muted);
+}
+
+section.dark p { color: #d8e6dd; }
+
+.eyebrow {
+  font-size: 28px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.lead {
+  font-size: 48px;
+  line-height: 1.3;
+  color: var(--green-ink);
+}
+
+.cards {
+  display: flex;
+  gap: 32px;
+}
+
+.card {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.card p { font-size: 28px; }
+
+ol, ul {
+  font-size: 32px;
+  line-height: 1.5;
+  margin: 0;
+  padding-left: 0.2em;
+}
+
+li { margin-bottom: 14px; }
+
+table {
+  border-collapse: collapse;
+  font-size: 28px;
+  width: 100%;
+}
+
+th {
+  text-align: left;
+  font-weight: 700;
+  color: var(--green);
+  padding: 14px 18px;
+  border-bottom: 3px solid var(--green);
+}
+
+td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.code {
+  background: var(--ink);
+  border-radius: 20px;
+  padding: 36px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.code p {
+  font-family: "Courier New", monospace;
+  font-size: 28px;
+  line-height: 1.45;
+  color: #e9efe9;
+}
+
+.code p.note { color: #9fc9b2; }
+
+.output {
+  font-family: "Courier New", monospace;
+  font-size: 28px;
+  color: var(--green);
+  background: var(--card);
+  border-radius: 20px;
+  padding: 28px 36px;
+  line-height: 1.5;
+}
+
+.big {
+  font-family: "Space Grotesk", Arial, sans-serif;
+  font-size: 200px;
+  font-weight: 700;
+  color: var(--green);
+  line-height: 1;
+}
+
+.pic {
+  height: 780px;
+  width: auto;
+  object-fit: contain;
+  align-self: center;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 16px;
+}
